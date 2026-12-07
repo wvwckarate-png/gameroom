@@ -100,7 +100,7 @@ body[data-screen="playing"] #gr-search-wrap, body[data-screen="playing"] #gr-tim
 #gr-now .playing-system { margin: 0; font-size: 11px; }
 #gr-now #session-timer { margin: 0; font-size: 12px; }
 @media (max-width: 900px) { #gr-now .playing-system { display: none; } #gr-now #session-timer { font-size: 10px; letter-spacing: 1px; } }
-.crt-room .crt-tv, .crt-tv { margin-top: 62px; margin-bottom: 118px; max-width: min(1100px, calc((100vh - var(--head) - var(--foot) - 372px) * 1.3333 + 88px)); min-width: 300px; }
+.crt-room .crt-tv, .crt-tv { margin-top: 62px; margin-bottom: 118px; max-width: min(1100px, calc((100vh - var(--head) - var(--foot) - 392px) * 1.3333 + 88px)); min-width: 300px; }
 #emulator-container { max-width: none; min-height: 0; aspect-ratio: 4 / 3; }
 .crt-panel { padding: 10px 6px 2px; gap: 12px; }
 .crt-btn { background: linear-gradient(#e8e0c8, #bfb591); color: #3a2a10; font-family: inherit; font-size: 12px; font-weight: bold; letter-spacing: 2px; padding: 8px 16px; border-radius: 6px; border: 1px solid #5a4520; box-shadow: 0 3px 0 rgba(0,0,0,0.5); cursor: pointer; white-space: nowrap; }
@@ -149,6 +149,7 @@ body[data-screen="playing"] #gr-search-wrap, body[data-screen="playing"] #gr-tim
 /* Christmas: a string of lights under the header */
 #gr-lights { display: none; position: fixed; top: var(--head); left: 0; right: 0; height: 22px; z-index: 590; pointer-events: none; overflow: hidden; }
 body.in[data-season="christmas"] #gr-lights { display: block; }
+body.in[data-screen="playing"] #gr-lights { display: none; }   /* the TV has its own string of lights; the header string would cover its decorations */
 #gr-lights i { position: absolute; inset: 0; background-repeat: repeat-x; background-size: 80px 22px; }
 #gr-lights .la { background-image: radial-gradient(circle at 10px 11px, #ff3b3b 0 4px, rgba(255,59,59,0.4) 5px, transparent 10px), radial-gradient(circle at 50px 11px, #3bd1ff 0 4px, rgba(59,209,255,0.4) 5px, transparent 10px); animation: lightsA 1.6s steps(1) infinite; }
 #gr-lights .lb { background-image: radial-gradient(circle at 30px 11px, #ffd23b 0 4px, rgba(255,210,59,0.4) 5px, transparent 10px), radial-gradient(circle at 70px 11px, #4cff6a 0 4px, rgba(76,255,106,0.4) 5px, transparent 10px); animation: lightsB 1.6s steps(1) infinite; }
@@ -187,7 +188,7 @@ body[data-screen="playing"] #gr-season { display: none; }
 #gr-back { display: none; gap: 8px; flex: none; }
 body[data-screen="playing"] #gr-back { display: flex; }
 #gr-back .btn-back { margin: 0; padding: 8px 14px; font-size: 11px; letter-spacing: 1.5px; white-space: nowrap; }
-#playing.active { padding-top: calc(var(--head) + 20px); }
+#playing.active { padding-top: calc(var(--head) + 40px); }   /* room for the decorations that sit on top of the TV */
 @media (max-width: 760px) { #gr-back .btn-back:last-child { display: none; } }
 
 /* today's pick */
