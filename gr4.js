@@ -73,11 +73,14 @@ function addRecent(sys, title) {
 function saveIndex() { return jget('grSaveIdx', {}); }
 
 // ---------------------------------------------------------------- cover cards
+// width / height of each system's boxes, so cards have the right shape before their pictures load
+var BOX_SHAPE = { nes: 0.7, snes: 1.42, genesis: 0.7, gameboy: 1, gba: 1, gbc: 1, n64: 1.4, nds: 1.12, gamegear: 0.71, mame: 0.75, lab: 0.76 };
 function coverCard(sys, game, opts) {
   opts = opts || {};
   var key = gameKey(sys, game.title), color = (SYSTEMS[sys] || {}).color || '#ffdc00';
   var card = el('div', 'cover-card');
   card.style.setProperty('--sys', color);
+  card.style.setProperty('--ar', BOX_SHAPE[sys] || 0.75);
   var art = el('div', 'cover-art');
   var fb = el('div', 'cover-fallback', '<i>&#127918;</i><b></b>');
   fb.querySelector('b').textContent = game.title;
@@ -87,11 +90,7 @@ function coverCard(sys, game, opts) {
     img.loading = 'lazy'; img.alt = '';
     img.onload = function() {
       fb.style.display = 'none';
-      if (img.naturalWidth > img.naturalHeight * 0.85) {       // not a tall box: fill the frame behind it
-        var blur = el('div', 'cover-blur');
-        blur.style.backgroundImage = 'url("' + game.thumb.replace(/"/g, '%22') + '")';
-        art.insertBefore(blur, img);
-      }
+      if (img.naturalWidth && img.naturalHeight) card.style.setProperty('--ar', (img.naturalWidth / img.naturalHeight).toFixed(3));   // the frame takes the exact shape of the box
     };
     img.onerror = function() { img.remove(); };
     img.src = game.thumb;
@@ -130,8 +129,11 @@ function coverCard(sys, game, opts) {
   return card;
 }
 
-function renderList(items, rows) {
-  var list = $('game-list');
+function renderList(items, rows, mixed) {
+  var list = $('game-list'), shape = (items[0] && BOX_SHAPE[items[0].sys]) || 0.75;
+  list.classList.toggle('mixed', !!mixed);                          // search results: any system, so one height and different widths
+  list.classList.toggle('wide', !mixed && shape > 1.2);
+  list.classList.toggle('square', !mixed && shape > 0.9 && shape <= 1.2);
   list.innerHTML = '';
   list.classList.toggle('rows', !!rows);
   for (var i = 0; i < items.length; i++) {
@@ -209,8 +211,9 @@ function pickCard() {
   var box = el('div', 'pick-card');
   box.style.setProperty('--sys', color);
   box.appendChild(el('div', 'pick-flag', pickOffset ? '&#127922; ANOTHER SUGGESTION' : '&#127775; TODAY\'S PICK'));
-  var art = coverCard(sys, game, { noNote: true }).querySelector('.cover-art');
-  art.className += ' pick-art';
+  var card = coverCard(sys, game, { noNote: true }), art = card.querySelector('.cover-art');
+  card.className = 'pick-art';           // keeps the box's shape (--ar); its name is shown beside it instead
+  card.removeAttribute('role'); card.tabIndex = -1; card.querySelector('.cover-name').remove();
   var body = el('div', 'pick-body');
   var title = el('div', 'pick-title'); title.textContent = p[1];
   var meta = el('div', 'pick-meta'); meta.textContent = ((SYSTEMS[sys] || {}).label || sys) + '  \u00B7  ' + p[2] + '  \u00B7  ' + p[3];
@@ -222,12 +225,13 @@ function pickCard() {
   var row = el('div', 'pick-actions'); row.appendChild(go); row.appendChild(more);
   body.appendChild(title); body.appendChild(meta); body.appendChild(why); body.appendChild(row);
   art.onclick = go.onclick;
-  box.appendChild(art); box.appendChild(body);
+  box.appendChild(card); box.appendChild(body);
   return box;
 }
 window.grTodaysPick = todaysPick;      // grTodaysPick(0) is today, grTodaysPick(1) tomorrow ...
 
 function renderHome() {
+  if (backupBox) renderBackup();
   shelves.innerHTML = '';
   var pc = pickCard();
   if (pc) shelves.appendChild(pc);
@@ -274,7 +278,7 @@ function runSearch() {
   $('library-title').textContent = 'SEARCH';
   $('library-title').style.color = '#ffdc00';
   $('library-sub').textContent = hits.length + (hits.length === 1 ? ' MATCH' : ' MATCHES') + ' FOR "' + searchBox.value.trim().toUpperCase() + '"';
-  var list = renderList(hits, false);
+  var list = renderList(hits, false, true);
   if (!hits.length) list.appendChild(el('div', 'empty-note', 'No games match that. Try fewer letters.'));
   if (!$('library').classList.contains('active')) showScreen('library');
 }
@@ -350,6 +354,7 @@ function grabShot() {
 var cur = null;     // { sys, title, key } of the game on the TV
 function writeSave(slot, state, shot) {
   var rec = { id: cur.key + '#' + slot, key: cur.key, slot: slot, state: state, shot: shot || '', at: Date.now() };
+  protectSaves();
   return dbDo('readwrite', function(s) { return s.put(rec); }).then(function() {
     var idx = saveIndex(); idx[cur.key] = rec.at; jset('grSaveIdx', idx);
     return rec;
@@ -381,6 +386,7 @@ window.EJS_onLoadState = function() {
 };
 window.EJS_onGameStart = function() {
   takeOverGamepads();
+  watchTouch();
   if (!cur) return;
   var key = cur.key;
   savesFor(key).then(function(list) {
@@ -498,6 +504,93 @@ document.addEventListener('drop', function(e) {
   if (f) loadSaveFile(f);
 });
 
+// Ask the browser not to throw saves away when the disk gets full (it can still be cleared by hand).
+var protectAsked = false;
+function protectSaves() {
+  if (protectAsked) return;
+  protectAsked = true;
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(renderBackup, function() {}); } catch (e) {}
+}
+
+// ---------------------------------------------------------------- back up every save to one file, and restore it
+// File: "GRSAVES1", header length (4 bytes, big endian), header (JSON list), then every state one after another (gzipped where possible).
+var BK_MAGIC = 'GRSAVES1';
+function squeeze(bytes, Stream) { return new Response(new Blob([bytes]).stream().pipeThrough(new Stream('gzip'))).blob(); }
+function saveIds() { return dbDo('readonly', function(s) { return s.getAllKeys(); }).then(function(r) { return r || []; }); }
+async function buildBackup() {
+  var ids = await saveIds(), list = [], parts = [];
+  for (var i = 0; i < ids.length; i++) {              // one at a time: some systems have very large saves
+    var r = await dbDo('readonly', function(s) { return s.get(ids[i]); });
+    if (!r || !r.state) continue;
+    var gz = typeof CompressionStream === 'function', data = gz ? await squeeze(r.state, CompressionStream) : new Blob([r.state]);
+    parts.push(data);
+    list.push({ key: r.key, slot: r.slot, at: r.at, shot: r.shot || '', gz: gz, size: data.size });
+  }
+  var head = new TextEncoder().encode(JSON.stringify({ made: Date.now(), saves: list })), len = new DataView(new ArrayBuffer(4));
+  len.setUint32(0, head.length);
+  return { count: list.length, blob: new Blob([BK_MAGIC, len.buffer, head].concat(parts), { type: 'application/octet-stream' }) };
+}
+async function restoreBackup(file) {
+  var start = BK_MAGIC.length + 4;
+  if (await file.slice(0, BK_MAGIC.length).text() !== BK_MAGIC) throw new Error('not a backup');
+  var len = new DataView(await file.slice(BK_MAGIC.length, start).arrayBuffer()).getUint32(0);
+  var list = JSON.parse(await file.slice(start, start + len).text()).saves, at = start + len, added = 0, kept = 0;
+  var total = list.reduce(function(n, r) { return n + r.size; }, at);
+  if (total !== file.size) throw new Error('incomplete file');
+  for (var i = 0; i < list.length; i++) {
+    var r = list[i], piece = file.slice(at, at + r.size);
+    at += r.size;
+    if (typeof r.key !== 'string' || typeof r.at !== 'number' || !SLOTS.some(function(d) { return d[0] === r.slot; })) continue;
+    var id = r.key + '#' + r.slot, old = await dbDo('readonly', function(s) { return s.get(id); });
+    if (old && old.at >= r.at) { kept++; continue; }  // never replace a newer save with an older one
+    var data = r.gz ? await squeeze(piece, DecompressionStream) : piece;
+    var shot = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(r.shot) ? r.shot : '';
+    var rec = { id: id, key: r.key, slot: r.slot, state: new Uint8Array(await data.arrayBuffer()), shot: shot, at: r.at };
+    await dbDo('readwrite', function(s) { return s.put(rec); });
+    var idx = saveIndex(); idx[r.key] = Math.max(idx[r.key] || 0, r.at); jset('grSaveIdx', idx);
+    added++;
+  }
+  return { added: added, kept: kept };
+}
+var backupBox = el('div', '', '<div class="bk-text"></div><div class="bk-btns"><button type="button" class="gr-btn small" id="bk-save">&#11015; BACK UP ALL SAVES</button>' +
+  '<button type="button" class="gr-btn ghost small" id="bk-load">&#128193; RESTORE A BACKUP</button></div><input type="file" id="bk-file" style="display:none">');
+backupBox.id = 'gr-backup';
+grid.parentNode.insertBefore(backupBox, grid.nextSibling);
+function renderBackup() {
+  return saveIds().then(function(ids) {
+    var games = {}, last = +lsGet('grBackupAt') || 0, n = ids.length;
+    ids.forEach(function(id) { games[String(id).replace(/#[^#]*$/, '')] = 1; });
+    var g = Object.keys(games).length, note = !n ? '' : !last ? '<span class="due">Not backed up yet.</span>'
+      : '<span' + (Date.now() - last > 30 * 86400000 ? ' class="due"' : '') + '>Last backup: ' + when(last) + '.</span>';
+    backupBox.querySelector('.bk-text').innerHTML = n
+      ? '<b>' + n + (n === 1 ? ' save' : ' saves') + ' in ' + g + (g === 1 ? ' game' : ' games') + '</b> on this computer. ' + note + ' A backup file also moves saves to another computer.'
+      : '<b>No saves on this computer yet.</b> Have a backup file from another computer? Restore it here.';
+    $('bk-save').style.display = n ? '' : 'none';
+  }).catch(function() { backupBox.style.display = 'none'; });
+}
+$('bk-save').onclick = function() {
+  var btn = this; btn.disabled = true; toast('MAKING THE BACKUP...');
+  buildBackup().then(function(b) {
+    var d = new Date(), a = document.createElement('a'); a.href = URL.createObjectURL(b.blob);
+    a.download = 'Game Room saves ' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.grsaves';
+    a.click();
+    setTimeout(function() { URL.revokeObjectURL(a.href); }, 60000);
+    lsSet('grBackupAt', Date.now());
+    toast(b.count + (b.count === 1 ? ' SAVE' : ' SAVES') + ' BACKED UP - CHECK YOUR DOWNLOADS');
+  }).catch(function() { toast('COULD NOT MAKE THE BACKUP'); }).then(function() { btn.disabled = false; renderBackup(); });
+};
+$('bk-load').onclick = function() { $('bk-file').click(); };
+$('bk-file').onchange = function() {
+  var f = this.files && this.files[0]; this.value = '';
+  if (!f) return;
+  toast('RESTORING...');
+  restoreBackup(f).then(function(r) {
+    if (r.added) protectSaves();
+    toast(r.added + ' RESTORED' + (r.kept ? ', ' + r.kept + ' ALREADY UP TO DATE' : ''));
+  }).catch(function() { toast('THAT FILE IS NOT A COMPLETE GAME ROOM BACKUP'); }).then(renderHome);
+};
+renderBackup();
+
 // buttons on the TV's front panel
 var panel = document.querySelector('.crt-panel');
 if (panel) {
@@ -556,6 +649,57 @@ window.openGame = openGame = function(game) {
   baseOpenGame(game);
   if (game.file) addRecent(currentSystem, game.title);
 };
+
+// ---------------------------------------------------------------- touch buttons (phones and tablets)
+// The emulator draws its touch buttons on top of the picture. Game Room moves them out: below the TV when the screen is
+// upright, on both sides of it when the screen is on its side. In full screen they go back over the picture.
+var touchDock = el('div', 'ejs_parent'); touchDock.id = 'gr-touch';
+document.querySelector('#playing .container').appendChild(touchDock);
+function fullscreenOn() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+var remeasuring = false, remeasureTimer = null;
+function layoutTouch() {
+  var e = emu(), vg = e && e.virtualGamepad, b = document.body.classList;
+  if (!vg || !e.elements || !e.elements.parent) return;
+  var hidden = vg.style.display === 'none' || vg.style.opacity === '0';    // opacity 0: the emulator is only measuring it
+  var dock = !hidden && !fullscreenOn() && onPlaying();
+  var home = dock ? touchDock : e.elements.parent;
+  if (vg.parentNode !== home) home.appendChild(vg);
+  var side = dock && innerWidth > innerHeight, short = side && innerHeight < 500;
+  b.toggle('touch-play', dock); b.toggle('touch-below', dock && !side); b.toggle('touch-side', side); b.toggle('touch-short', short);
+  vg.style.transform = ''; vg.style.width = '';
+  if (!dock) return;
+  touchDock.classList.toggle('n64', !!cur && cur.sys === 'n64');
+  // how tall is this system's set of buttons, measured up from the bottom of the dock?
+  var bottom = touchDock.getBoundingClientRect().bottom, top = bottom;
+  vg.querySelectorAll('.ejs_virtualGamepad_button, .ejs_dpad_main, .nipple .back').forEach(function(n) {
+    var r = n.getBoundingClientRect(); if (r.height) top = Math.min(top, r.top);
+  });
+  var need = Math.ceil(bottom - top) + 10, head = header.offsetHeight + 10;
+  var frame = 40 + (short ? 8 : 58);                 // cabinet above and below the picture
+  var room = innerHeight - head - frame - (side ? 6 : need), wide = innerWidth - (side ? 420 : 24);
+  document.body.style.setProperty('--pad-h', need + 'px');
+  document.body.style.setProperty('--tv-w', Math.round(Math.max(240, Math.min(wide, room * 4 / 3 + 40))) + 'px');
+  // spare height on a tall phone goes above the buttons, so they sit nearer the thumbs
+  var tvBottom = document.querySelector('.crt-cabinet').getBoundingClientRect().bottom + window.scrollY;
+  document.body.style.setProperty('--pad-gap', (side ? 0 : Math.round(Math.max(0, Math.min(120, (innerHeight - tvBottom - need) * 0.6)))) + 'px');
+  var k = side ? Math.min(1, (innerHeight - header.offsetHeight - 4) / need) : 1;
+  if (k < 1) { vg.style.transform = 'scale(' + k + ')'; vg.style.width = (100 / k) + '%'; }
+  // the N64 sticks remember where they were on the page and only measure again on a window resize, so send one
+  clearTimeout(remeasureTimer);
+  remeasureTimer = setTimeout(function() { remeasuring = true; window.dispatchEvent(new Event('resize')); remeasuring = false; }, 100);
+}
+function watchTouch() {
+  var e = emu(), vg = e && e.virtualGamepad;
+  if (!vg) return;
+  var last = '';
+  new MutationObserver(function() {                  // shown, hidden, or switched off in the emulator's settings
+    var now = vg.style.display + '/' + vg.style.opacity;
+    if (now !== last) { last = now; layoutTouch(); }
+  }).observe(vg, { attributes: true, attributeFilter: ['style'] });
+  layoutTouch();
+}
+['resize', 'orientationchange'].forEach(function(n) { window.addEventListener(n, function() { if (!remeasuring) setTimeout(layoutTouch, 60); }); });
+['fullscreenchange', 'webkitfullscreenchange'].forEach(function(n) { document.addEventListener(n, layoutTouch); });
 
 // ---------------------------------------------------------------- controllers
 // Game Room reads the controller itself and presses the emulator's buttons, so it does not depend on the emulator's own gamepad setup.

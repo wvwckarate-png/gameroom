@@ -200,7 +200,7 @@
     .online-close { margin-top: 24px; background: transparent; border: 1px solid #333; color: #888; font-family: 'Courier New', monospace; font-size: 11px; letter-spacing: 2px; padding: 10px 24px; border-radius: 50px; cursor: pointer; }
     .online-close:hover { border-color: #666; color: #ccc; }
   </style>
-  <link rel="stylesheet" href="gr4.css?v=4.4.1">
+  <link rel="stylesheet" href="gr4.css?v=4.5.0">
 </head>
 <body>
 
@@ -505,7 +505,7 @@
   </div>
 </div>
 
-<div class="site-footer">⬡ PETERS FAMILY GAME ROOM &nbsp;|&nbsp; FOUNDED MAY 2026 &nbsp;|&nbsp; v4.4.1 &nbsp;|&nbsp; ALL SYSTEMS OPERATIONAL ⬡</div>
+<div class="site-footer">⬡ PETERS FAMILY GAME ROOM &nbsp;|&nbsp; FOUNDED MAY 2026 &nbsp;|&nbsp; v4.5.0 &nbsp;|&nbsp; ALL SYSTEMS OPERATIONAL ⬡</div>
 
 <script>
 // localStorage can throw (private browsing, blocked site data) - never let that kill the page
@@ -608,7 +608,13 @@ function hideSaveWarning() {
 function setTimerDisplay(text, color) {
   var el = document.getElementById('session-timer');
   el.style.color = color;
-  el.textContent = text;
+  // one <span> per piece, so a narrow header can drop the less important ones (see #session-timer in gr4.css)
+  el.textContent = '';
+  text.split('  |  ').forEach(function(part) {
+    var piece = document.createElement('span');
+    piece.textContent = part;
+    el.appendChild(piece);
+  });
 }
 
 function startSessionTimer(keepSession) {
@@ -746,7 +752,7 @@ var GAMES = {
     { title: "F-1 World Grand Prix", file: "F-1 World Grand Prix.z64", thumb: "icons/boxart/n64/f-1-world-grand-prix.jpg" },
     { title: "Legend of Zelda - Majoras Mask", file: "Legend of Zelda - Majoras Mask.z64", thumb: "icons/boxart/n64/legend-of-zelda-majoras-mask.jpg" },
     { title: "Legend of Zelda - Ocarina of Time", file: "Legend of Zelda - Ocarina of Time.z64", thumb: "icons/boxart/n64/legend-of-zelda-ocarina-of-time.jpg" },
-    { title: "Legend of Zelda - Ocarina of Time Master Quest", file: "Legend of Zelda Ocarina of Time - Master Quest.z64", thumb: "icons/boxart/n64/legend-of-zelda-ocarina-of-time-master-quest.jpg" },
+    { title: "Legend of Zelda - Ocarina of Time Master Quest", file: "Legend of Zelda - Ocarina of Time Master Quest.z64", note: "Play on File 2 or File 3. File 1 opens a developer test menu.", thumb: "icons/boxart/n64/legend-of-zelda-ocarina-of-time-master-quest.jpg" },
     { title: "Mario Kart 64", file: "Mario Kart 64.z64", thumb: "icons/boxart/n64/mario-kart-64.jpg" },
     { title: "Mega Man 64", file: "Mega Man 64.z64", thumb: "icons/boxart/n64/mega-man-64.jpg" },
     { title: "Namco Museum 64", file: "Namco Museum 64.z64", thumb: "icons/boxart/n64/namco-museum-64.jpg" },
@@ -1158,9 +1164,7 @@ function openGame(game) {
   document.getElementById('playing-system').style.color = sys.color;
   document.getElementById('playing-box').style.borderColor = sys.color;
 
-  var timerEl = document.getElementById('session-timer');
-  timerEl.style.color = '#ffdc00';
-  timerEl.textContent = 'SESSION: 0:00:00  |  TODAY: ' + formatTime(getTimeUsedToday());
+  setTimerDisplay('SESSION: 0:00:00  |  TODAY: ' + formatTime(getTimeUsedToday()), '#ffdc00');
 
   var container = document.getElementById('emulator-container');
   container.innerHTML = '';
@@ -1950,6 +1954,6 @@ for (var s = 0; s < sysList.length; s++) {
 </script>
 <script src="picks.js?v=4.4.0"></script>
 <script src="consoles.js?v=4.4.0"></script>
-<script src="gr4.js?v=4.4.0"></script>
+<script src="gr4.js?v=4.5.0"></script>
 </body>
 </html>

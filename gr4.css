@@ -65,9 +65,9 @@ body:not(.in) .play-online-btn { display: none; }
 .game-list.rows { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
 .cover-card { position: relative; cursor: pointer; border-radius: 12px; transition: transform 0.12s; animation: fadeIn 0.3s ease both; }
 .cover-card:hover, .cover-card:focus-visible { transform: translateY(-4px); outline: none; }
-.cover-art { position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: #0d0d14; border: 2px solid var(--line); box-shadow: 0 6px 0 rgba(0,0,0,0.45), 0 10px 22px rgba(0,0,0,0.4); }
+.cover-art { position: relative; aspect-ratio: var(--ar, 0.75); border-radius: 10px; overflow: hidden; background: #0d0d14; border: 2px solid var(--line); box-shadow: 0 6px 0 rgba(0,0,0,0.45), 0 10px 22px rgba(0,0,0,0.4); }
 .cover-card:hover .cover-art, .cover-card:focus-visible .cover-art { border-color: var(--sys, var(--gold)); box-shadow: 0 6px 0 rgba(0,0,0,0.45), 0 0 22px color-mix(in srgb, var(--sys, #ffdc00) 55%, transparent); }
-.cover-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cover-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cover-fallback { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; text-align: center;
   background: linear-gradient(160deg, color-mix(in srgb, var(--sys, #ffdc00) 38%, #0d0d14), #0d0d14 75%); }
 .cover-fallback i { font-style: normal; font-size: 30px; }
@@ -155,8 +155,6 @@ body.in[data-screen="playing"] #gr-lights { display: none; }   /* the TV has its
 #gr-lights .lb { background-image: radial-gradient(circle at 30px 11px, #ffd23b 0 4px, rgba(255,210,59,0.4) 5px, transparent 10px), radial-gradient(circle at 70px 11px, #4cff6a 0 4px, rgba(76,255,106,0.4) 5px, transparent 10px); animation: lightsB 1.6s steps(1) infinite; }
 @media (prefers-reduced-motion: reduce) { #season-fx { display: none; } .cover-card { animation: none; } }
 
-/* covers that are wider than the frame get a soft blurred copy of themselves behind them */
-.cover-art .cover-blur { position: absolute; inset: -12px; background: center / cover no-repeat; filter: blur(14px) brightness(0.55) saturate(1.2); }
 /* play screen header: the game's name always gets room */
 body[data-screen="playing"] #gr-season { display: none; }
 #gr-now .playing-title { flex: 0 1 auto; min-width: 80px; }
@@ -196,11 +194,69 @@ body[data-screen="playing"] #gr-back { display: flex; }
   background: linear-gradient(120deg, color-mix(in srgb, var(--sys) 26%, #12121b) 0%, #12121b 62%); border: 2px solid color-mix(in srgb, var(--sys) 60%, #2a2a38);
   box-shadow: 0 6px 0 rgba(0,0,0,0.4), 0 0 30px color-mix(in srgb, var(--sys) 22%, transparent); }
 .pick-flag { position: absolute; top: 0; left: 24px; background: var(--season); color: #0a0a0f; font-family: 'Press Start 2P', 'Courier New', monospace; font-size: 10px; padding: 8px 12px; border-radius: 0 0 8px 8px; letter-spacing: 1px; }
-.pick-art { flex: 0 0 150px; cursor: pointer; margin-top: 18px; }
+.pick-art { flex: 0 0 auto; width: calc(200px * var(--ar, 0.75)); cursor: pointer; margin-top: 18px; }
 .pick-body { flex: 1; min-width: 0; padding-top: 18px; }
 .pick-title { font-family: 'Press Start 2P', 'Courier New', monospace; font-size: clamp(14px, 1.9vw, 21px); line-height: 1.5; color: #fff; margin-bottom: 10px; overflow-wrap: anywhere; }
 .pick-meta { font-size: 12px; letter-spacing: 2px; color: var(--sys); margin-bottom: 12px; font-weight: bold; }
 .pick-why { font-size: 15px; line-height: 1.6; color: #d8d8e2; margin-bottom: 18px; max-width: 560px; }
 .pick-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .pick-actions .gr-btn { flex: none; padding: 13px 22px; }
-@media (max-width: 640px) { .pick-card { flex-direction: column; align-items: flex-start; padding: 16px; } .pick-art { flex-basis: auto; width: 130px; } .pick-body { padding-top: 0; } }
+@media (max-width: 640px) { .pick-card { flex-direction: column; align-items: flex-start; padding: 16px; } .pick-art { width: calc(165px * var(--ar, 0.75)); } .pick-body { padding-top: 0; } }
+
+/* ---------- header that never cuts things off (v4.5.0) ---------- */
+#gr-search-wrap { min-width: 190px; }
+#gr-now { container-type: inline-size; flex-direction: column; align-items: center; justify-content: center; gap: 5px; }
+#gr-now .playing-title { flex: none; min-width: 0; max-width: 100%; font-size: 15px; line-height: 1.2; }
+#gr-now .playing-system { display: none; }          /* the console under the TV already says which system it is */
+#gr-now #session-timer { max-width: 100%; font-size: 12px; letter-spacing: 1px; line-height: 1.2; }
+#session-timer span + span::before { content: '|'; margin: 0 8px; opacity: 0.6; }
+@container (max-width: 460px) { #session-timer span:first-child:not(:last-child) { display: none; } #session-timer span:nth-child(2)::before { display: none; } }
+@container (max-width: 260px) { #session-timer span:not(:last-child) { display: none; } #session-timer span::before { display: none; } #gr-now .playing-title { font-size: 12px; } }
+@media (max-width: 1320px) { #gr-season { display: none; } }
+@media (max-width: 1100px) { #gr-pad span, #gr-time span { display: none; } }
+@media (max-width: 860px) { #gr-header .play-online-btn { display: none; } }
+@media (max-width: 640px) { #gr-search-wrap { min-width: 0; } body[data-screen="playing"] #gr-logo { display: none; } }
+
+/* ---------- touch buttons outside the picture (phones and tablets) ---------- */
+#gr-touch { display: none; }
+body.touch-below #gr-touch, body.touch-side #gr-touch { display: block; }
+#gr-touch.ejs_parent { background: none; overflow: visible; touch-action: none; -webkit-touch-callout: none; }
+body.touch-below #gr-touch { position: relative; width: 100%; max-width: 560px; margin: var(--pad-gap, 0) auto 0; height: var(--pad-h, 240px); }
+body.touch-side #gr-touch { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: 0; z-index: 500; }
+#gr-touch .ejs_virtualGamepad_parent { transform-origin: 0 100%; }
+/* while the buttons are showing, everything decorative makes room for the game */
+.touch-play .crt-decor, .touch-play .crt-ears, .touch-play .crt-side, .touch-play .crt-console, .touch-play .crt-feet, .touch-play .site-footer { display: none !important; }
+.touch-play #playing.active { padding-top: calc(var(--head) + 10px); padding-bottom: 0; }
+.touch-play .crt-room .crt-tv { margin: 0 auto; min-width: 0; max-width: var(--tv-w, 100%); }
+.touch-play .crt-cabinet { padding: 12px 12px 8px; border-radius: 20px; }
+.touch-play .crt-bezel { padding: 8px; border-radius: 16px; }
+.touch-play #emulator-container { min-height: 0; }
+.touch-play.touch-short .crt-panel { display: none; }          /* phone on its side: SAVE and LOAD are in the emulator's own menu */
+.touch-play .crt-panel { flex-wrap: nowrap; padding-top: 8px; }     /* one row; LOAD FILE is also inside SAVES */
+.touch-play .crt-led, .touch-play .crt-btn[title^="Load a .state"] { display: none; }
+/* tablet or phone on its side: Start / Select / Fast / Slow tuck in under the D-pad */
+.touch-side #gr-touch .ejs_virtualGamepad_bottom { left: 45px; margin-left: 0; }
+.touch-side #gr-touch.n64 .ejs_virtualGamepad_bottom { left: 120px; }
+.touch-side #gr-touch.n64 .b_speed_fast, .touch-side #gr-touch.n64 .b_speed_slow, #gr-touch.n64 .b_run { display: none; }
+
+/* ---------- save backup strip on the home screen ---------- */
+#gr-backup { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; margin: 34px 0 0; padding: 16px 20px; background: var(--panel); border: 2px solid var(--line); border-radius: 14px; }
+#gr-backup .bk-text { flex: 1 1 300px; font-size: 13px; line-height: 1.6; color: #b9b9c6; letter-spacing: 0.5px; }
+#gr-backup .bk-text b { color: #fff; }
+#gr-backup .bk-text .due { color: var(--gold); }
+#gr-backup .bk-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- cards take the shape of the box art ---------- */
+.game-list.square { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.game-list.wide { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
+/* pictures in a row stand on the same line, and the names start on the same line */
+.game-list:not(.rows):not(.mixed) .cover-card { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
+.game-list:not(.rows):not(.mixed) .cover-art { align-self: end; }
+/* shelves and search results mix systems: same height for all, each as wide as its box */
+.game-list.mixed { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.shelf-row .cover-card, .game-list.mixed .cover-card { flex: 0 0 auto; width: calc(var(--box-h, 184px) * var(--ar, 0.75)); }
+@media (max-width: 640px) {
+  .shelf-row, .game-list.mixed { --box-h: 145px; }
+  .game-list.square { grid-template-columns: repeat(3, 1fr); }
+  .game-list.wide { grid-template-columns: repeat(2, 1fr); }
+}
