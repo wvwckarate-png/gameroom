@@ -1,0 +1,24 @@
+/* The Family Triforce: a Christmas present on the home screen. Wrapped until somebody opens it. */
+#tf-gift { position: relative; margin: 0 0 40px; border-radius: 14px; overflow: hidden; background: #17112e; color: #fff; text-align: left; isolation: isolate; box-shadow: 0 0 0 3px #0d0920, 0 0 0 7px #f2c038, 0 18px 50px rgba(0,0,0,.6); }
+.tf-in { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 34px; align-items: center; padding: 30px; min-height: 380px; background: radial-gradient(700px 420px at 28% 40%, #4a3aa0 0%, rgba(74,58,160,0) 70%), #17112e; }
+.tf-in img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.6); }
+.tf-in h2 { font: 700 34px/1.08 "Josefin Sans", Futura, "Avenir Next", sans-serif; letter-spacing: 0; margin: 0 0 12px; color: #ffd84a; text-shadow: none; }
+.tf-in p { font: 500 19px/1.45 Alegreya, Georgia, serif; letter-spacing: 0; margin: 0 0 22px; color: #f1eeff; text-transform: none; }
+.tf-go { display: flex; flex-wrap: wrap; gap: 12px; }
+.tf-btn { font: 700 19px/1.15 "Josefin Sans", Futura, "Avenir Next", sans-serif; letter-spacing: 0; text-decoration: none; text-transform: none; border: 0; border-radius: 8px; padding: 16px 22px 12px; min-height: 48px; cursor: pointer; background: #ffd23f; color: #241500; box-shadow: 0 4px 0 #a86a00; }
+.tf-btn:hover { background: #ffe07a; } .tf-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a86a00; }
+.tf-btn.alt { background: #fff; color: #17112e; box-shadow: 0 4px 0 #8d86b8; }
+.tf-again { display: block; margin-top: 20px; padding: 10px 0; background: none; border: 0; color: #c9c1ee; font: 500 16px/1.2 Alegreya, Georgia, serif; letter-spacing: 0; text-decoration: underline; cursor: pointer; }
+.tf-wrap { position: absolute; inset: 0; z-index: 2; width: 100%; border: 0; padding: 0; cursor: pointer; color: inherit; background: url(family-triforce/img/paper.svg) center/630px; }
+.tf-wrap::before, .tf-wrap::after { content: ""; position: absolute; background: linear-gradient(var(--a), #a80f24, #e62a40 22%, #f04a5a 50%, #e62a40 78%, #a80f24); box-shadow: 0 0 16px rgba(0,0,0,.5); }
+.tf-wrap::before { --a: 90deg; inset: 0 auto 0 calc(50% - 31px); width: 62px; } .tf-wrap::after { --a: 0deg; inset: calc(50% - 31px) 0 auto 0; height: 62px; }
+.tf-bow { position: absolute; z-index: 1; left: 50%; top: 50%; width: min(330px, 74%); transform: translate(-50%, -54%); filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); transition: transform .25s ease; }
+.tf-wrap:hover .tf-bow { transform: translate(-50%, -54%) scale(1.05) rotate(-2deg); }
+.tf-tag { position: absolute; z-index: 2; left: calc(50% + 78px); top: calc(50% + 34px); transform: rotate(6deg); background: #fffdf4; color: #2a1a10; padding: 17px 24px 13px 42px; border-radius: 26px 7px 7px 26px; text-align: left; font: 500 21px/1.32 Alegreya, Georgia, serif; letter-spacing: 0; text-transform: none; box-shadow: 0 7px 16px rgba(0,0,0,.45); }
+.tf-tag::before { content: ""; position: absolute; left: 14px; top: 50%; width: 13px; height: 13px; margin-top: -7px; border-radius: 50%; background: #5c1220; }
+.tf-tag b { display: block; font: 700 23px/1.15 "Josefin Sans", Futura, "Avenir Next", sans-serif; color: #b81f34; margin-top: 7px; }
+.tf-wrap:focus-visible, .tf-btn:focus-visible, .tf-again:focus-visible { outline: 4px solid #39b6ff; outline-offset: -5px; }
+.tf-shard { position: absolute; z-index: 3; pointer-events: none; }
+#tf-gift.closed .tf-in { visibility: hidden; }
+#tf-gift:not(.closed) .tf-wrap { display: none; }
+@media (max-width: 760px) { .tf-in { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 18px; } .tf-in h2 { font-size: 29px; } .tf-tag { left: auto; right: 14px; top: calc(50% + 62px); font-size: 18px; } }
