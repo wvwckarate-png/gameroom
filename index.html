@@ -200,7 +200,7 @@
     .online-close { margin-top: 24px; background: transparent; border: 1px solid #333; color: #888; font-family: 'Courier New', monospace; font-size: 11px; letter-spacing: 2px; padding: 10px 24px; border-radius: 50px; cursor: pointer; }
     .online-close:hover { border-color: #666; color: #ccc; }
   </style>
-  <link rel="stylesheet" href="gr4.css?v=4.8.0">
+  <link rel="stylesheet" href="gr4.css?v=4.8.1">
   <link rel="stylesheet" href="present.css?v=4.8.0">
 </head>
 <body>
@@ -506,7 +506,7 @@
   </div>
 </div>
 
-<div class="site-footer">⬡ PETERS FAMILY GAME ROOM &nbsp;|&nbsp; FOUNDED MAY 2026 &nbsp;|&nbsp; v4.8.0 &nbsp;|&nbsp; ALL SYSTEMS OPERATIONAL ⬡</div>
+<div class="site-footer">⬡ PETERS FAMILY GAME ROOM &nbsp;|&nbsp; FOUNDED MAY 2026 &nbsp;|&nbsp; v4.8.1 &nbsp;|&nbsp; ALL SYSTEMS OPERATIONAL ⬡</div>
 
 <script>
 // localStorage can throw (private browsing, blocked site data) - never let that kill the page
@@ -532,7 +532,10 @@ function getDayStamp() { return getTodayKey().slice('grTime_'.length); }
 function getParentBonusSeconds() { return parseInt(lsGet('grBonus_' + getDayStamp())) || 0; }
 function getAdventBonusSeconds() { return parseInt(lsGet('grAdventBonus_' + getDayStamp())) || 0; }
 function getBonusSeconds() { return getParentBonusSeconds() + getAdventBonusSeconds(); }
-function isUnlimitedToday() { return lsGet('grUnlimited_' + getDayStamp()) === '1'; }
+// Holiday break: no limits for anyone until this moment (device's own clock), then the normal limit comes back by itself
+var LIMITS_OFF_UNTIL = new Date(2026, 11, 28);   // midnight as Sunday, December 27 ends (months count from 0)
+function isHolidayBreak() { return new Date() < LIMITS_OFF_UNTIL; }
+function isUnlimitedToday() { return isHolidayBreak() || lsGet('grUnlimited_' + getDayStamp()) === '1'; }
 function getLimitSeconds() { return DAILY_LIMIT_MINUTES * 60 + getBonusSeconds(); }
 function isOverLimit() { return !isUnlimitedToday() && getTimeUsedToday() >= getLimitSeconds(); }
 
@@ -1956,7 +1959,7 @@ for (var s = 0; s < sysList.length; s++) {
 </script>
 <script src="picks.js?v=4.4.0"></script>
 <script src="consoles.js?v=4.4.0"></script>
-<script src="gr4.js?v=4.8.0"></script>
+<script src="gr4.js?v=4.8.1"></script>
 <script src="present.js?v=4.8.0"></script>
 </body>
 </html>
