@@ -1,0 +1,11 @@
+/* The Family Triforce: its own spot at the top of the home screen */
+#tf-feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 32px; align-items: center; margin: 0 0 40px; padding: 26px; border-radius: 14px; color: #fff; text-align: left; background: radial-gradient(600px 380px at 24% 40%, #4a3aa0 0%, rgba(74,58,160,0) 70%), #17112e; box-shadow: 0 0 0 3px #0d0920, 0 0 0 5px #f2c038; }
+#tf-feature img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 14px 34px rgba(0,0,0,.6); }
+#tf-feature h2 { font: 700 32px/1.1 "Josefin Sans", Futura, "Avenir Next", sans-serif; letter-spacing: 0; margin: 0 0 12px; color: #ffd84a; text-shadow: none; }
+#tf-feature p { font: 500 19px/1.45 Alegreya, Georgia, serif; letter-spacing: 0; margin: 0 0 22px; color: #f1eeff; text-transform: none; }
+.tf-go { display: flex; flex-wrap: wrap; gap: 12px; }
+.tf-btn { font: 700 19px/1.15 "Josefin Sans", Futura, "Avenir Next", sans-serif; letter-spacing: 0; text-decoration: none; text-transform: none; border: 0; border-radius: 8px; padding: 16px 22px 12px; min-height: 48px; cursor: pointer; background: #ffd23f; color: #241500; box-shadow: 0 4px 0 #a86a00; }
+.tf-btn:hover { background: #ffe07a; } .tf-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a86a00; }
+.tf-btn.alt { background: #fff; color: #17112e; box-shadow: 0 4px 0 #8d86b8; }
+.tf-btn:focus-visible { outline: 4px solid #39b6ff; outline-offset: 3px; }
+@media (max-width: 760px) { #tf-feature { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 18px; } #tf-feature h2 { font-size: 28px; } }

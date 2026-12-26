@@ -156,7 +156,7 @@ window.openSystem = openSystem = function(sysId) {
     makeActivatable(load, function() { $('lab-file').click(); });
     list.appendChild(load);
   }
-  $('library-sub').textContent = games.length + (sysId === 'lab' ? ' EXPERIMENTS - HACKS, HOMEBREW AND TEST BUILDS' : ' GAMES');
+  $('library-sub').textContent = games.length + (sysId === 'lab' ? ' EXPERIMENT' + (games.length === 1 ? '' : 'S') + ' - HACKS, HOMEBREW AND TEST BUILDS' : ' GAMES');
 };
 
 // ---------------------------------------------------------------- home shelves
