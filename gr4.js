@@ -643,9 +643,9 @@ function setConsole(sys) {
 var baseOpenGame = openGame;
 window.openGame = openGame = function(game) {
   if (isOverLimit()) return baseOpenGame(game);
-  cur = { sys: currentSystem, title: game.title, key: gameKey(currentSystem, game.title) };
+  cur = { sys: currentSystem, n64: (game.core || EMU_CORES[currentSystem]) === 'n64', title: game.title, key: gameKey(currentSystem, game.title) };
   padSent = [];
-  setConsole(currentSystem);
+  setConsole(cur.n64 ? 'n64' : currentSystem);
   baseOpenGame(game);
   if (game.file) addRecent(currentSystem, game.title);
 };
@@ -668,7 +668,7 @@ function layoutTouch() {
   b.toggle('touch-play', dock); b.toggle('touch-below', dock && !side); b.toggle('touch-side', side); b.toggle('touch-short', short);
   vg.style.transform = ''; vg.style.width = '';
   if (!dock) return;
-  touchDock.classList.toggle('n64', !!cur && cur.sys === 'n64');
+  touchDock.classList.toggle('n64', !!cur && cur.n64);
   // how tall is this system's set of buttons, measured up from the bottom of the dock?
   var bottom = touchDock.getBoundingClientRect().bottom, top = bottom;
   vg.querySelectorAll('.ejs_virtualGamepad_button, .ejs_dpad_main, .nipple .back').forEach(function(n) {
@@ -733,7 +733,7 @@ function readPad(p) {            // -> array of 24 RetroPad values (0/1 for butt
   }
   var ax = p.axes[0] || 0, ay = p.axes[1] || 0, bx = p.axes[2] || 0, by = p.axes[3] || 0;
   if (!map || p.mapping === 'standard') {
-    if (cur && cur.sys === 'n64') {
+    if (cur && cur.n64) {
       var dz = function(a) { return Math.abs(a) < 0.15 ? 0 : Math.min(1, Math.abs(a)); };
       v[16] = ax > 0 ? Math.round(dz(ax) * 0x7fff) : 0; v[17] = ax < 0 ? Math.round(dz(ax) * 0x7fff) : 0;
       v[18] = ay > 0 ? Math.round(dz(ay) * 0x7fff) : 0; v[19] = ay < 0 ? Math.round(dz(ay) * 0x7fff) : 0;
