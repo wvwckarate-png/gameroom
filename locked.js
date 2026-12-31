@@ -1,4 +1,4 @@
-// Locked games: the file on the site is encrypted (AES-GCM) and only opens with the family passphrase, typed once per device.
+// Locked games: the file on the site is encrypted (AES-GCM) and only opens with the 4-digit family code, typed once per device.
 // Made by ocarina-family-randomizer/lock-game.js. A locked game has  locked: "name"  in GAMES and lives in locked/name.lock
 (function() {
   var DB = 'grLocked', keyInfo = null;
@@ -18,7 +18,7 @@
   }
   function works(key) { return info().then(function(k) { return unseal(key, bytes(k.check)); }); }
   function makeKey(pass) {
-    var clean = pass.toLowerCase().trim().split(/[\s,.-]+/).join(' ');
+    var clean = pass.replace(/\D/g, '');
     return info().then(function(k) {
       return crypto.subtle.importKey('raw', new TextEncoder().encode(clean), 'PBKDF2', false, ['deriveKey']).then(function(m) {
         return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(k.salt), iterations: k.iterations }, m, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
@@ -28,8 +28,8 @@
 
   var box = document.createElement('div'); box.className = 'gr-modal'; box.id = 'locked-modal';
   box.innerHTML = '<form class="gr-box"><h2>FAMILY ONLY</h2><p id="locked-text"></p>' +
-    '<div id="locked-ask"><label for="locked-pass" style="display:block;margin-bottom:8px;">Family passphrase (six words)</label>' +
-    '<input type="text" id="locked-pass" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:100%;box-sizing:border-box;background:#0d0d0d;border:2px solid #444;border-radius:6px;color:#fff;font-size:18px;padding:12px;"></div>' +
+    '<div id="locked-ask"><label for="locked-pass" style="display:block;margin-bottom:8px;">Family code (4 numbers)</label>' +
+    '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="locked-pass" autocomplete="off" autocapitalize="none" spellcheck="false" style="width:100%;box-sizing:border-box;background:#0d0d0d;border:2px solid #444;border-radius:6px;color:#fff;font-size:28px;letter-spacing:12px;text-align:center;padding:12px;"></div>' +
     '<p id="locked-msg" role="status" style="min-height:22px;margin:12px 0;"></p>' +
     '<div class="gr-actions"><button type="submit" class="gr-btn" id="locked-go">UNLOCK</button><button type="button" class="gr-btn ghost" id="locked-cancel">CANCEL</button></div></form>';
   document.body.appendChild(box);
@@ -37,6 +37,7 @@
   function say(t, bad) { $('locked-msg').textContent = t; $('locked-msg').style.color = bad ? '#ff7b80' : '#ffdc00'; }
   function close() { job++; box.classList.remove('active'); }
   $('locked-cancel').onclick = close;
+  $('locked-pass').oninput = function() { if (/^\d{4}$/.test(this.value)) box.querySelector('form').requestSubmit(); };     // the fourth number opens it
 
   function download(url, mine) {
     return fetch(url).then(function(r) {
@@ -82,18 +83,19 @@
     }).then(function(key) {
       if (job !== mine) return;
       if (key) return start(game, sys, key, mine);
-      $('locked-text').textContent = 'This one is just for us. Type the family passphrase once and this device will remember it.';
+      $('locked-text').textContent = 'This one is just for us. Type the family code once and this device will remember it.';
       $('locked-ask').style.display = ''; $('locked-go').style.display = ''; $('locked-go').disabled = false; $('locked-pass').value = ''; $('locked-pass').focus();
       box.querySelector('form').onsubmit = function(ev) {
         ev.preventDefault();
-        if (!$('locked-pass').value.trim()) return;
+        if ($('locked-go').disabled) return;
+        if (!/^\d{4}$/.test($('locked-pass').value.trim())) { say('THE CODE IS 4 NUMBERS.', true); return; }
         $('locked-go').disabled = true; say('CHECKING...');
         var k;
         makeKey($('locked-pass').value).then(function(x) { k = x; return works(k); }).then(function() {
           if (job !== mine) return;
           return store('readwrite', function(s) { return s.put(k, 'family'); }).catch(function() {}).then(function() { return start(game, sys, k, mine); });
         }).catch(function(e) {
-          if (e && e.name === 'OperationError') { $('locked-go').disabled = false; say('THAT IS NOT IT. CHECK THE SPELLING AND TRY AGAIN.', true); }
+          if (e && e.name === 'OperationError') { $('locked-go').disabled = false; $('locked-pass').value = ''; $('locked-pass').focus(); say('THAT IS NOT IT. TRY AGAIN.', true); }
           else failed(e);
         });
       };
